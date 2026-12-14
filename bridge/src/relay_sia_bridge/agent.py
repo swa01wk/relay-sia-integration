@@ -22,6 +22,7 @@ from relay_runtime.ports.agent import AgentAdapter
 
 from relay_sia_bridge.config import BridgeConfig
 from relay_sia_bridge.sse import iter_sse
+from relay_sia_bridge.surfaces import PRESENT_UI_ACTION, surfaces_from_draft, surfaces_from_review
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +88,7 @@ class SiaBridgeAgent(AgentAdapter):
         held: dict[str, list[str]] = {}  # message_id -> text parts, in arrival order
         error_text = ""
         phase: str | None = None
+        surfaces: dict[str, Any] | None = None  # latest inquiry summary as PRESENT_UI params (E2)
         yielded = False
         started = time.monotonic()
         first_byte_ms: float | None = None
@@ -112,9 +114,13 @@ class SiaBridgeAgent(AgentAdapter):
                     elif event == "ui_card":
                         if request_action is not None:
                             await request_action(ACTION_UI_CARD, data)
+                        if self.config.surfaces:
+                            surfaces = surfaces_from_review(data) or surfaces
                     elif event == "draft":
                         if request_action is not None:
                             await request_action(ACTION_DRAFT, data)
+                        if self.config.surfaces:
+                            surfaces = surfaces_from_draft(data) or surfaces
                     elif event == "error":
                         error_text = str(data.get("message") or TEXT_UNAVAILABLE)
                         logger.warning("sia bridge: session_id=%s turn_id=%s sia_error=%s", session_id, turn_id, data.get("code"))
@@ -147,6 +153,8 @@ class SiaBridgeAgent(AgentAdapter):
             # The stream ended without done or any reply: treat as a failure, never as silence.
             yield TEXT_UNAVAILABLE
         if phase is not None and request_action is not None:
+            if surfaces is not None:
+                await request_action(PRESENT_UI_ACTION, surfaces)
             await request_action(ACTION_TURN_DONE, {"phase": phase})
         if record_metric is not None:
             total_ms = (time.monotonic() - started) * 1000

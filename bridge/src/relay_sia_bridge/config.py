@@ -7,6 +7,7 @@
 | ``SIA_BRIDGE_AGENTS`` | all of ``AGENT_IDS`` | Comma-separated Relay agent ids to serve |
 | ``SIA_BRIDGE_TIMEOUT_SECONDS`` | ``60`` | Whole-turn timeout for one SIA request |
 | ``SIA_BRIDGE_STREAM`` | ``0`` | ``1`` yields SIA's tokens as they arrive (latency experiments only: a reply SIA's guard later withdraws would already be shown or spoken) |
+| ``SIA_BRIDGE_SURFACES`` | ``0`` | ``1`` also sends SIA's inquiry summary as Relay ``PRESENT_UI`` ``kv`` surfaces once per turn (evaluation E2; ``surfaces.py``). The client must handle ``PRESENT_UI`` |
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ class BridgeConfig:
     agent_ids: tuple[str, ...] = AGENT_IDS
     timeout_seconds: float = 60.0
     stream_tokens: bool = False
+    surfaces: bool = False
 
     @property
     def chat_url(self) -> str:
@@ -60,4 +62,12 @@ class BridgeConfig:
         if timeout <= 0:
             raise BridgeConfigError("SIA_BRIDGE_TIMEOUT_SECONDS must be positive")
         stream = env.get("SIA_BRIDGE_STREAM", "0").strip().lower() in ("1", "true", "yes")
-        return cls(base_url=base_url, token=token, agent_ids=agent_ids, timeout_seconds=timeout, stream_tokens=stream)
+        surfaces = env.get("SIA_BRIDGE_SURFACES", "0").strip().lower() in ("1", "true", "yes")
+        return cls(
+            base_url=base_url,
+            token=token,
+            agent_ids=agent_ids,
+            timeout_seconds=timeout,
+            stream_tokens=stream,
+            surfaces=surfaces,
+        )

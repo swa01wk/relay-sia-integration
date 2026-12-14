@@ -1,0 +1,280 @@
+{
+  "phase": "gate",
+  "fields": [
+    {
+      "key": "cr_number",
+      "label": "CR number",
+      "group": "company",
+      "display": null,
+      "source": null,
+      "confirmed": false,
+      "required": false
+    },
+    {
+      "key": "company_name",
+      "label": "Company name",
+      "group": "company",
+      "display": "Bean Street Trading Co.",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "company_address",
+      "label": "Company address",
+      "group": "company",
+      "display": "King Fahd Road Al Olaya Riyadh",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "brand_name_en",
+      "label": "Brand name (EN)",
+      "group": "brand",
+      "display": "Bean Street",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "brand_name_ar",
+      "label": "Brand name (AR)",
+      "group": "brand",
+      "display": "\u0628\u064a\u0646 \u0633\u062a\u0631\u064a\u062a",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "unit_type",
+      "label": "Unit type",
+      "group": "brand",
+      "display": "Store",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "sales_category",
+      "label": "Sales category",
+      "group": "brand",
+      "display": "Food & Beverage \u00b7 Caf\u00e9",
+      "source": "derived",
+      "confirmed": false,
+      "required": true
+    },
+    {
+      "key": "malls",
+      "label": "Mall",
+      "group": "space",
+      "display": "Riyadh Mall A",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "area",
+      "label": "Area",
+      "group": "space",
+      "display": "30 \u2013 50 sqm",
+      "source": "user",
+      "confirmed": true,
+      "required": false
+    },
+    {
+      "key": "rent",
+      "label": "Rent",
+      "group": "space",
+      "display": "Up to SAR 250,000",
+      "source": "user",
+      "confirmed": true,
+      "required": false
+    },
+    {
+      "key": "lease",
+      "label": "Lease period",
+      "group": "space",
+      "display": "3 years",
+      "source": "user",
+      "confirmed": true,
+      "required": false
+    },
+    {
+      "key": "first_name",
+      "label": "First name",
+      "group": "contact",
+      "display": "Sara",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "last_name",
+      "label": "Last name",
+      "group": "contact",
+      "display": "Ali",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "email",
+      "label": "Email",
+      "group": "contact",
+      "display": "sara@beanstreet.example",
+      "source": "user",
+      "confirmed": true,
+      "required": true
+    },
+    {
+      "key": "mobile",
+      "label": "Mobile",
+      "group": "contact",
+      "display": "+966501234567",
+      "source": "user",
+      "confirmed": true,
+      "required": false
+    },
+    {
+      "key": "landline",
+      "label": "Office landline",
+      "group": "contact",
+      "display": null,
+      "source": null,
+      "confirmed": false,
+      "required": false
+    }
+  ],
+  "documents": [
+    {
+      "doc_type": "company_profile",
+      "label": "Company Profile",
+      "required": true,
+      "uploaded": false,
+      "file_name": null,
+      "size_bytes": null,
+      "on_file": false
+    },
+    {
+      "doc_type": "brand_profile",
+      "label": "Brand Profile",
+      "required": true,
+      "uploaded": false,
+      "file_name": null,
+      "size_bytes": null,
+      "on_file": false
+    },
+    {
+      "doc_type": "cr_certificate",
+      "label": "CR certificate",
+      "required": false,
+      "uploaded": false,
+      "file_name": null,
+      "size_bytes": null,
+      "on_file": false
+    },
+    {
+      "doc_type": "vat_certificate",
+      "label": "VAT certificate",
+      "required": false,
+      "uploaded": false,
+      "file_name": null,
+      "size_bytes": null,
+      "on_file": false
+    },
+    {
+      "doc_type": "national_id",
+      "label": "National ID / Iqama",
+      "required": false,
+      "uploaded": false,
+      "file_name": null,
+      "size_bytes": null,
+      "on_file": false
+    },
+    {
+      "doc_type": "national_address",
+      "label": "National Address",
+      "required": false,
+      "uploaded": false,
+      "file_name": null,
+      "size_bytes": null,
+      "on_file": false
+    },
+    {
+      "doc_type": "articles_of_association",
+      "label": "Article of Association",
+      "required": false,
+      "uploaded": false,
+      "file_name": null,
+      "size_bytes": null,
+      "on_file": false
+    }
+  ],
+  "checks": {
+    "required_filled": 11,
+    "required_total": 11,
+    "unconfirmed": 1,
+    "email_verified": false,
+    "mobile_verified": false,
+    "contact_verified": false,
+    "required_docs_uploaded": 0,
+    "required_docs_total": 2,
+    "terms_accepted": false,
+    "remaining": [
+      "cr",
+      "unit_and_category",
+      "verify_email",
+      "verify_mobile",
+      "terms",
+      "documents"
+    ],
+    "next_step": "cr",
+    "sections": [
+      {
+        "key": "company_registration",
+        "label": "Company Registration",
+        "done": false
+      },
+      {
+        "key": "unit_and_category",
+        "label": "Unit Type and Sales Category",
+        "done": false
+      },
+      {
+        "key": "basic_info",
+        "label": "Basic Info",
+        "done": true
+      },
+      {
+        "key": "verification",
+        "label": "Email/Mobile Verification",
+        "done": false
+      },
+      {
+        "key": "property_details",
+        "label": "Property Details",
+        "done": true
+      },
+      {
+        "key": "terms",
+        "label": "Terms and privacy",
+        "done": false
+      },
+      {
+        "key": "documents",
+        "label": "Documents",
+        "done": false
+      },
+      {
+        "key": "review",
+        "label": "Review and submit",
+        "done": false
+      }
+    ]
+  },
+  "can_submit": false,
+  "changed_keys": [],
+  "section": "company_registration",
+  "follow_on_of": null
+}

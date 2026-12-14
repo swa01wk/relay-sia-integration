@@ -87,6 +87,8 @@ services:
       SIA_BRIDGE_TOKEN: ${SIA_BRIDGE_TOKEN}
       SIA_BRIDGE_AGENTS: sia-intake,sia-assisted,sia-case,sia-reviewer
       SIA_BRIDGE_STREAM: ${SIA_BRIDGE_STREAM:-0}
+      # E2: the inquiry summary as Relay kv surfaces, for Relay clients other than SIA's web app.
+      SIA_BRIDGE_SURFACES: ${SIA_BRIDGE_SURFACES:-0}
       # E1 is text only.
       RELAY_DISABLE_WEBRTC: '1'
       # Keep a redacted, short-lived event log.

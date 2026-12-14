@@ -54,6 +54,7 @@ The raw SIA session id never goes to Relay. The link token alone is useless: the
 | `draft` | `request_action("SIA_DRAFT", <DraftSummary>)` | `ACTION_REQUESTED` → replace the draft |
 | `error {code, message}` | `message` becomes (part of) the reply | reply text |
 | `done {phase}` | Releases held text as the reply; `request_action("SIA_TURN_DONE", {phase})` | `RESPONSE_DELTA` / `RESPONSE_COMPLETED`, `ACTION_REQUESTED`, `TURN_COMPLETED` |
+| `draft` / review `ui_card`, with `SIA_BRIDGE_SURFACES=1` (E2) | Keeps the latest inquiry summary; once per completed turn, before `SIA_TURN_DONE`, `request_action("PRESENT_UI", {surfaces: [kv "Your inquiry so far", kv "Progress"], replace: true})`, capped with Relay's surface limits. Read-only `kv` only, never a `form`; no document file names | `ACTION_REQUESTED` `PRESENT_UI` → any Relay client (`registerPlaygroundSurfaces`). SIA's web app keeps its own cards and leaves this off |
 | HTTP error, timeout, stream ends early | A fixed friendly reply (never SIA's internal message) | reply text; turn completes |
 
 The web app registers `SIA_UI_CARD`, `SIA_DRAFT` and `SIA_TURN_DONE` **without a spec** (so the model-facing catalogue never lists them) and **before** `connect()`.
@@ -66,7 +67,7 @@ OTP entry, Track codes, verification links, the consent tick, Submit, document u
 
 | Where | Setting | Notes |
 | --- | --- | --- |
-| Gateway | `RELAY_AGENT_PLUGINS=sia`, `RELAY_SIA_BRIDGE_URL`, `SIA_BRIDGE_TOKEN`, `SIA_BRIDGE_AGENTS` (default: all four), `SIA_BRIDGE_TIMEOUT_SECONDS`, `SIA_BRIDGE_STREAM`, `RELAY_DEV_SESSIONS=1` | See `bridge/src/relay_sia_bridge/config.py` |
+| Gateway | `RELAY_AGENT_PLUGINS=sia`, `RELAY_SIA_BRIDGE_URL`, `SIA_BRIDGE_TOKEN`, `SIA_BRIDGE_AGENTS` (default: all four), `SIA_BRIDGE_TIMEOUT_SECONDS`, `SIA_BRIDGE_STREAM`, `SIA_BRIDGE_SURFACES` (default off), `RELAY_DEV_SESSIONS=1` | See `bridge/src/relay_sia_bridge/config.py` |
 | SIA backend | `RELAY_ENABLED`, `RELAY_GATEWAY_URL`, `RELAY_PROJECT_ID`, `RELAY_AGENT_IDS` (default: all four), `RELAY_BRIDGE_TOKEN`, `RELAY_LINK_TOKEN_SECRET` | Off by default |
 | SIA web app | `VITE_RELAY=1`, `VITE_RELAY_GATEWAY_URL` | Off by default |
 

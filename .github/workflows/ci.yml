@@ -28,6 +28,11 @@ jobs:
           pip install -e vendor/relay/packages/protocol -e vendor/relay/packages/python-sdk -e vendor/relay/runtime -e "bridge[dev]"
       - name: Bridge tests
         run: pytest bridge/tests -q
+      - name: Evaluation tooling lints
+        run: |
+          pip install -q ruff
+          ruff check --line-length 120 eval
+          bash -n eval/latency_stack.sh
       - name: Compose file is valid
         run: |
           mkdir -p vendor/send-inquiry-agent/backend && touch vendor/send-inquiry-agent/backend/.env

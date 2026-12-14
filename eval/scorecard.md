@@ -11,8 +11,8 @@ Pass mark (decided 14 Dec 2026): parity with everything SIA does today, then a m
 | F5 | Deployability | A production path exists, or the change is named | Plugin agents serve dev sessions only (Relay change 8.1) | | |
 | F6 | Models and languages | Azure OpenAI; English and Arabic | Not needed for I1 (SIA keeps its model) | | |
 | F7 | Traceability | One id from Relay into SIA's audit | ✅ SIA audit `relay_turn {relay_session, relay_turn, source}` per turn | | |
-| F8 | Testability | Automated runs through Relay in CI | Bridge tests (real Relay `SessionManager`) in CI; SIA `make e2e-relay` (Playwright, scripted) runs locally | | |
-| F9 | Parity (pass mark) | Same pass rate as SIA today | ✅ scripted: 27/27 catalogue + 4 Relay stories (15 Dec). Live: pending | | |
+| F8 | Testability | Automated runs through Relay in CI | ✅ Bridge tests (real Relay `SessionManager`) here; in SIA's CI: `playwright-relay` on every PR (scripted), `relay_live` and `relay_latency` on demand and nightly | Probes of each screen feature in CI (`eval/probes`) | |
+| F9 | Parity (pass mark) | Same pass rate as SIA today | ✅ scripted: 27/27 catalogue + 4 Relay stories (15 Dec). ✅ live model: 22/22 `@live` flow v2 stories through Relay (SIA CI `relay_live`, 15 Dec) | | |
 
 ## Findings log
 
@@ -26,6 +26,7 @@ Pass mark (decided 14 Dec 2026): parity with everything SIA does today, then a m
 | 15 Dec 2026 | Relay caps an end user's id at 200 characters; SIA's general signed tokens were 179–230 | SIA uses a compact Relay link (~80 chars). Note for Relay: say the cap in the SDK docs, or allow an opaque reference |
 | 15 Dec 2026 | The `relay-gateway` package depends on the mortgage example's packages even when the example is off | Integrators must install example code to run the gateway (CI job and stack Dockerfile do). Relay change: make the example an optional extra |
 | 15 Dec 2026 | E1b parity: the whole flow v2 catalogue (27 stories) passed with every chat through Relay, plus 4 stories proving each chat's agent from the audit | F9 met for the scripted layer; the live layer (`E2E_LIVE=1`) is next |
+| 15 Dec 2026 | Live parity: the 22 `@live` flow v2 stories passed with the real model, every chat through Relay (SIA CI, 11 min) | F9 met for both layers |
 | 15 Dec 2026 | E0 in CI: live model, 5 runs × 4 S1 messages. Whole turn p50 3.6 s direct vs 3.5 s through Relay; first words p50 2.8 s vs 3.5 s (rule 3's hold) | H8 met at p50; first words p95 +1.2 s. The hold, not Relay, sets time to first words; matters most for voice (E3) |
 | 15 Dec 2026 | E2: Relay's approval grant is a gateway-wide proof with a public default, not the end user's | Submit stays SIA's review-card action. Relay change: per-user approval proof |
 | 15 Dec 2026 | E2: Relay caps surfaces only from its own model; an outside agent's `PRESENT_UI` reaches the app as sent | The bridge caps them itself. Relay change (small): apply the same caps to every `PRESENT_UI` |

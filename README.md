@@ -18,7 +18,7 @@ SIA web app ──text (later voice)──▶ Relay gateway ──▶ SIA bridge
 | Repo | Part |
 | --- | --- |
 | this repo | `bridge/` plugin, `docs/contract.md`, `stack/`, `eval/` |
-| [swa01wk/relay](https://github.com/swa01wk/relay) | The gateway; loads the bridge through `RELAY_AGENT_PLUGINS` ([PR #6](https://github.com/swa01wk/relay/pull/6)) |
+| [swa01wk/relay](https://github.com/swa01wk/relay) | The gateway; loads the bridge through `RELAY_AGENT_PLUGINS` ([#6](https://github.com/swa01wk/relay/pull/6), merged) |
 | [swa01wk/send-inquiry-agent](https://github.com/swa01wk/send-inquiry-agent) | The agent; its Relay side (session endpoint, bridge endpoint, web transport) lands on branch `relay-eval`, off by default |
 
 ## Run the combined stack (local, development only)
@@ -36,7 +36,7 @@ SIA web app: http://localhost:5173 · SIA API: http://localhost:8000 · Relay ga
 
 | Part | State |
 | --- | --- |
-| Relay plugin hook | Draft PR swa01wk/relay#6 |
+| Relay plugin hook | Merged: swa01wk/relay#6 |
 | Bridge plugin and tests | In this repo (PR #1) |
 | SIA side (session endpoint, bridge endpoint, web transport) | Draft PR swa01wk/send-inquiry-agent#125, branch `relay-eval` |
 | `@relay` Playwright story (S1 happy path) | ✅ Passed through Relay in Chrome, 15 Dec (`make e2e-relay` in the SIA repo) |

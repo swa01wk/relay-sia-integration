@@ -1,0 +1,14 @@
+# Evaluation E4 (pattern I3): Relay's own model on SIA's read-only tracking tools.
+# Pushed to a Relay project by eval/e4_bootstrap.py, which fills in tools_url.
+# Hosted: tools_url must be SIA's public https address of /api/relay-tools.
+agent_id: sia-track
+tools_url: ${TOOLS_URL}
+system_prompt_file: sia-track.prompt.md
+instructions: >
+  Answer in plain sentences. One inquiry's stages may be shown as a short kv list when the
+  applicant asks where it is; never a form.
+tool_timeout_seconds: 15
+keyterms:
+  - Cenomi
+  - Tenant Central
+  - leasing inquiry

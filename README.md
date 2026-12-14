@@ -32,15 +32,13 @@ docker compose -f stack/docker-compose.yml --env-file stack/.env up --build
 
 SIA web app: http://localhost:5173 · SIA API: http://localhost:8000 · Relay gateway: http://localhost:8080. Every port is bound to localhost only.
 
-Until the SIA side is merged to its `relay-eval` branch (and `SIA_REF` points at it), the stack runs SIA as it is today and the bridge has no SIA endpoint to call.
-
 ## Status (phase E1: typed messages through Relay)
 
 | Part | State |
 | --- | --- |
 | Relay plugin hook | Draft PR swa01wk/relay#6 |
-| Bridge plugin and tests | In this repo |
-| SIA side (session endpoint, bridge endpoint, web transport) | Next, on `send-inquiry-agent` branch `relay-eval` |
-| `@relay` Playwright story (S1 happy path) | After the SIA side |
+| Bridge plugin and tests | In this repo (PR #1) |
+| SIA side (session endpoint, bridge endpoint, web transport) | Draft PR swa01wk/send-inquiry-agent#125, branch `relay-eval` |
+| `@relay` Playwright story (S1 happy path) | ✅ Passed through Relay in Chrome, 15 Dec (`make e2e-relay` in the SIA repo) |
 
 > **Development only — not secure for production.** The gateway runs with `RELAY_DEV_SESSIONS=1` because Relay can't yet reach a plugin agent with a project key. Never expose the gateway's `/dev/*` publicly.

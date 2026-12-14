@@ -7,6 +7,7 @@ Tooling and results for the two questions in the evaluation plan (claude.ai proj
 | `scorecard.md` | Q1, Relay flexibility: filled in as each phase lands |
 | `latency.py` | E0 / H8: times each typed message on SIA's chat directly and through Relay (first text, whole turn; p50/p95). Prints a Markdown table, writes JSON to `results/` |
 | `latency_stack.sh` | Starts SIA's backend and the gateway with the bridge on 127.0.0.1, runs `latency.py`, stops them. `scripted` (no model) or `live` (model settings from the environment) |
+| `probes/` | E2: pytest probes of Relay's screen features (surfaces, shared state, approvals, screen actions) driven by an outside agent, on a real Relay `SessionManager`; run in CI with the bridge tests |
 | `results/` | Run outputs (git-ignored; summaries are copied into the scorecard) |
 
 Phases: E0 baseline · E1 typed via Relay · E1b parity · E2 Relay screens · E3 English voice · E4 Relay-native slice · E5 Arabic and call centre · report.

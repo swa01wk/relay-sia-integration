@@ -27,7 +27,7 @@ jobs:
         run: |
           pip install -e vendor/relay/packages/protocol -e vendor/relay/packages/python-sdk -e vendor/relay/runtime -e "bridge[dev]"
       - name: Bridge tests
-        run: pytest bridge/tests -q
+        run: pytest bridge/tests eval/probes -q
       - name: Evaluation tooling lints
         run: |
           pip install -q ruff

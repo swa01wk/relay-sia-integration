@@ -1,1 +1,44 @@
 # relay-sia-integration
+
+Relay × Send Inquiry Agent: the bridge that carries Send Inquiry Agent (SIA) conversations through Relay, the combined stack that runs both, and the evaluation of the result.
+
+**What we're answering**
+
+1. **How flexible is Relay to integrate into an existing agentic application?** SIA already has its own agent, rules, screens and tests.
+2. **How much does Relay improve the Send Inquiry flow?** We measure against today's chat, aiming for parity first, then a measurable gain such as voice.
+
+**How it fits together**
+
+```
+SIA web app ──text (later voice)──▶ Relay gateway ──▶ SIA bridge plugin ──▶ SIA backend (agent, rules, checks)
+     ▲            replies, cards and draft as page actions ◀──────────────────────────┘
+     └──── OTP codes, consent, Submit and uploads go straight to SIA, never through Relay
+```
+
+| Repo | Part |
+| --- | --- |
+| this repo | `bridge/` plugin, `docs/contract.md`, `stack/`, `eval/` |
+| [swa01wk/relay](https://github.com/swa01wk/relay) | The gateway; loads the bridge through `RELAY_AGENT_PLUGINS` ([#6](https://github.com/swa01wk/relay/pull/6), merged) |
+| [swa01wk/send-inquiry-agent](https://github.com/swa01wk/send-inquiry-agent) | The agent; its Relay side (session endpoint, bridge endpoint, web transport) merged in #125, off by default |
+
+## Run the combined stack (local, development only)
+
+```bash
+scripts/checkout.sh                                   # Relay and SIA at the commits in stack/versions.env
+cp vendor/send-inquiry-agent/backend/.env.example vendor/send-inquiry-agent/backend/.env   # set the model settings
+cp stack/.env.example stack/.env                      # fill in the values
+docker compose -f stack/docker-compose.yml --env-file stack/.env up --build
+```
+
+SIA web app: http://localhost:5173 · SIA API: http://localhost:8000 · Relay gateway: http://localhost:8080. Every port is bound to localhost only.
+
+## Status (phase E1: typed messages through Relay)
+
+| Part | State |
+| --- | --- |
+| Relay plugin hook | Merged: swa01wk/relay#6 |
+| Bridge plugin and tests | In this repo (PR #1) |
+| SIA side (session endpoint, bridge endpoint, web transport) | Merged: swa01wk/send-inquiry-agent#125 |
+| `@relay` Playwright story (S1 happy path) | ✅ Passed through Relay in Chrome, 15 Dec (`make e2e-relay` in the SIA repo) |
+
+> **Development only — not secure for production.** The gateway runs with `RELAY_DEV_SESSIONS=1` because Relay can't yet reach a plugin agent with a project key. Never expose the gateway's `/dev/*` publicly.

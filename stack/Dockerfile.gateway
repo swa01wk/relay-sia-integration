@@ -1,0 +1,42 @@
+# The Relay gateway with the SIA bridge plugin installed. Build context: this repo's root, with
+# the Relay checkout passed as the additional context "relay" (see stack/docker-compose.yml).
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    libavformat-dev libopus-dev libvpx-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=relay packages/protocol /app/packages/protocol
+COPY --from=relay packages/python-sdk /app/packages/python-sdk
+COPY --from=relay runtime /app/runtime
+COPY --from=relay adapters /app/adapters
+COPY --from=relay services/gateway /app/services/gateway
+
+RUN pip install --no-cache-dir \
+    -e /app/packages/protocol \
+    -e /app/packages/python-sdk \
+    -e /app/runtime \
+    -e /app/adapters/realtime/pipecat \
+    -e /app/adapters/speech/silero \
+    -e /app/adapters/speech/deepgram \
+    -e /app/adapters/speech/cartesia \
+    -e /app/adapters/speech/assemblyai \
+    -e /app/adapters/models/openai \
+    -e /app/adapters/agents/reference \
+    -e /app/adapters/tools/http \
+    -e /app/adapters/persistence/postgres \
+    -e /app/adapters/persistence/redis \
+    -e /app/adapters/observability/prometheus \
+    -e /app/adapters/observability/otel \
+    -e /app/services/gateway
+
+# The bridge plugin. It runs only when RELAY_AGENT_PLUGINS names it ("sia").
+COPY bridge /app/bridge
+RUN pip install --no-cache-dir /app/bridge \
+    && useradd --create-home --uid 10001 relay
+USER relay
+
+EXPOSE 8080
+CMD ["relay-gateway"]

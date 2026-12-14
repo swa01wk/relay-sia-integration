@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | ``RELAY_SIA_BRIDGE_URL`` | — (bridge off) | SIA backend base URL on the private network, e.g. ``http://sia-backend:8000`` |
 | ``SIA_BRIDGE_TOKEN`` | — (bridge off) | Service credential SIA expects in ``X-Relay-Bridge``. From a secret store; never committed |
-| ``SIA_BRIDGE_AGENTS`` | ``sia-intake`` | Comma-separated Relay agent ids to serve (see ``AGENT_IDS``) |
+| ``SIA_BRIDGE_AGENTS`` | all of ``AGENT_IDS`` | Comma-separated Relay agent ids to serve |
 | ``SIA_BRIDGE_TIMEOUT_SECONDS`` | ``60`` | Whole-turn timeout for one SIA request |
 | ``SIA_BRIDGE_STREAM`` | ``0`` | ``1`` yields SIA's tokens as they arrive (latency experiments only: a reply SIA's guard later withdraws would already be shown or spoken) |
 """
@@ -15,9 +15,10 @@ import os
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-# Relay agent ids the bridge can serve. All of them reach SIA through the same bridge endpoint;
-# SIA picks the chat (public intake, call centre, case) from the session behind the link token.
-AGENT_IDS = ("sia-intake", "sia-assisted", "sia-case")
+# Relay agent ids the bridge can serve, one per SIA chat. All of them reach SIA through the same
+# bridge endpoint; SIA picks the chat (public intake, call centre, case, reviewer assistant) from
+# the link token.
+AGENT_IDS = ("sia-intake", "sia-assisted", "sia-case", "sia-reviewer")
 
 
 class BridgeConfigError(ValueError):
@@ -28,7 +29,7 @@ class BridgeConfigError(ValueError):
 class BridgeConfig:
     base_url: str
     token: str
-    agent_ids: tuple[str, ...] = ("sia-intake",)
+    agent_ids: tuple[str, ...] = AGENT_IDS
     timeout_seconds: float = 60.0
     stream_tokens: bool = False
 
@@ -47,7 +48,8 @@ class BridgeConfig:
         parsed = urlparse(base_url)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             raise BridgeConfigError("RELAY_SIA_BRIDGE_URL must be an http(s) URL")
-        agent_ids = tuple(a.strip() for a in env.get("SIA_BRIDGE_AGENTS", "sia-intake").split(",") if a.strip())
+        raw_agents = env.get("SIA_BRIDGE_AGENTS", ",".join(AGENT_IDS))
+        agent_ids = tuple(a.strip() for a in raw_agents.split(",") if a.strip())
         unknown = [a for a in agent_ids if a not in AGENT_IDS]
         if unknown or not agent_ids:
             raise BridgeConfigError(f"SIA_BRIDGE_AGENTS: unknown agent ids {unknown}; choose from {list(AGENT_IDS)}")

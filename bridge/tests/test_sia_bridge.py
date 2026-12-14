@@ -185,7 +185,10 @@ def test_config_off_without_url_or_token():
 def test_config_validation():
     env = {"RELAY_SIA_BRIDGE_URL": "http://sia:8000", "SIA_BRIDGE_TOKEN": "t"}
     config = BridgeConfig.from_env(env)
-    assert config is not None and config.agent_ids == ("sia-intake",) and not config.stream_tokens
+    assert config is not None and not config.stream_tokens
+    assert config.agent_ids == ("sia-intake", "sia-assisted", "sia-case", "sia-reviewer")
+    only = BridgeConfig.from_env({**env, "SIA_BRIDGE_AGENTS": "sia-intake"})
+    assert only is not None and only.agent_ids == ("sia-intake",)
     with pytest.raises(BridgeConfigError):
         BridgeConfig.from_env({**env, "RELAY_SIA_BRIDGE_URL": "ftp://sia"})
     with pytest.raises(BridgeConfigError):

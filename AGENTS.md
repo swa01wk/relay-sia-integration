@@ -7,6 +7,7 @@ This repo evaluates **Relay** (`swa01wk/relay`) as the conversation and voice la
 | Path | What |
 | --- | --- |
 | `bridge/` | `relay-sia-bridge`: a Relay agent plugin (`relay.agents` entry point `sia`) that forwards each Relay turn to SIA and maps SIA's events back. Never calls a model |
+| `agents/` | E4: `sia-track` manifest and prompt, a Relay-native agent (Relay's own model) on SIA's read-only tracking tools. Pushed to a Relay project like a customer's (`eval/e4_bootstrap.py`), never loaded by the bridge |
 | `docs/contract.md` | The SIA ↔ bridge contract. Change it together with the bridge and the SIA side |
 | `stack/` | Combined Docker Compose stack; `versions.env` pins the Relay and SIA commits |
 | `scripts/checkout.sh` | Fetches both repos at the pinned commits into `vendor/` (git-ignored) |

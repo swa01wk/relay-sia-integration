@@ -72,7 +72,7 @@ wait_for http://127.0.0.1:8080/health
 (
   cd "$sia_dir/backend"
   set -a; . "$work/sia.env"; set +a
-  env -u OPENAI_API_KEY -u AZURE_OPENAI_API_KEY -u AZURE_OPENAI_ENDPOINT \
+  env -u OPENAI_API_KEY -u AZURE_OPENAI_API_KEY -u AZURE_OPENAI_ENDPOINT -u LLM_PROVIDER -u LLM_MODEL \
     AGENT_MODE=scripted DEV_TOOLS=true RATE_LIMIT_IP=1000/minute \
     RELAY_ENABLED=true RELAY_GATEWAY_URL=http://127.0.0.1:8080 \
     RELAY_BRIDGE_TOKEN="$(rand)" RELAY_LINK_TOKEN_SECRET="$(rand)" \

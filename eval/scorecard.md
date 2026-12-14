@@ -26,3 +26,11 @@ Pass mark (decided 14 Dec 2026): parity with everything SIA does today, then a m
 | 15 Dec 2026 | Relay caps an end user's id at 200 characters; SIA's general signed tokens were 179–230 | SIA uses a compact Relay link (~80 chars). Note for Relay: say the cap in the SDK docs, or allow an opaque reference |
 | 15 Dec 2026 | The `relay-gateway` package depends on the mortgage example's packages even when the example is off | Integrators must install example code to run the gateway (CI job and stack Dockerfile do). Relay change: make the example an optional extra |
 | 15 Dec 2026 | E1b parity: the whole flow v2 catalogue (27 stories) passed with every chat through Relay, plus 4 stories proving each chat's agent from the audit | F9 met for the scripted layer; the live layer (`E2E_LIVE=1`) is next |
+| 15 Dec 2026 | E0 turn latency, scripted model, local (10 runs × 4 S1 messages, `eval/latency.py`): whole turn p50 22.5 ms direct vs 24.9 ms through Relay (p95 28.9 vs 33.2 ms); first text p50 8.4 vs 24.8 ms | Relay's own overhead is a few ms. First text waits for the end of the turn by design (rule 3, guard), so with a real model it grows by the reply's writing time: measured by the live run (CI suite `relay_latency`) |
+
+## Timings (E0, H8: added latency ≤ 1 s typed)
+
+| Run | Turns | First text p50 direct / Relay | Turn p50 direct / Relay | Turn p95 direct / Relay | Added by Relay (turn p50) |
+| --- | --- | --- | --- | --- | --- |
+| Scripted, local, 15 Dec | 40 + 40 | 8.4 / 24.8 ms | 22.5 / 24.9 ms | 28.9 / 33.2 ms | 2.4 ms |
+| Live model, CI | | | | | pending |

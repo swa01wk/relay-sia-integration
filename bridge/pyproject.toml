@@ -1,0 +1,29 @@
+[project]
+name = "relay-sia-bridge"
+version = "0.1.0"
+description = "Relay agent plugin that carries Send Inquiry Agent conversations through Relay"
+requires-python = ">=3.11"
+# relay-runtime comes from the Relay gateway image (or an editable install of swa01wk/relay).
+dependencies = [
+  "relay-runtime",
+  "httpx>=0.27,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<9", "pytest-asyncio>=0.24,<1"]
+
+# Loaded by the gateway only when RELAY_AGENT_PLUGINS names it: RELAY_AGENT_PLUGINS=sia
+[project.entry-points."relay.agents"]
+sia = "relay_sia_bridge.plugin:register"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/relay_sia_bridge"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src"]

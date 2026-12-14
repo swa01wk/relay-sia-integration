@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch Relay at the pinned commit
+        run: |
+          source stack/versions.env
+          git init -q vendor/relay
+          git -C vendor/relay remote add origin "$RELAY_REPO"
+          git -C vendor/relay fetch -q --depth 1 origin "$RELAY_REF"
+          git -C vendor/relay checkout -q --detach FETCH_HEAD
+      - name: Install
+        run: |
+          pip install -e vendor/relay/packages/protocol -e vendor/relay/packages/python-sdk -e vendor/relay/runtime -e "bridge[dev]"
+      - name: Bridge tests
+        run: pytest bridge/tests -q
+      - name: Compose file is valid
+        run: |
+          mkdir -p vendor/send-inquiry-agent/backend && touch vendor/send-inquiry-agent/backend/.env
+          SIA_BRIDGE_TOKEN=x RELAY_LINK_TOKEN_SECRET=x SIA_POSTGRES_PASSWORD=x docker compose -f stack/docker-compose.yml config -q

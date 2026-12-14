@@ -1,0 +1,108 @@
+# Combined local stack for the evaluation: SIA (backend, web app, Postgres) + the Relay gateway
+# with the SIA bridge plugin. Run scripts/checkout.sh first (fills vendor/ at stack/versions.env).
+#
+#   cp stack/.env.example stack/.env        # fill in the values (never commit stack/.env)
+#   docker compose -f stack/docker-compose.yml --env-file stack/.env up --build
+#
+# DEVELOPMENT ONLY — NOT SECURE FOR PRODUCTION: the gateway runs with RELAY_DEV_SESSIONS=1 so SIA
+# can start sessions for the bridge plugin. Every published port is bound to 127.0.0.1; never
+# expose the gateway's /dev/* publicly.
+
+name: relay-sia
+
+services:
+  sia-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: inquiry
+      POSTGRES_PASSWORD: ${SIA_POSTGRES_PASSWORD:?set SIA_POSTGRES_PASSWORD in stack/.env}
+      POSTGRES_DB: inquiry
+    volumes:
+      - sia_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U inquiry -d inquiry']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    networks: [private]
+
+  sia-backend:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ../vendor/send-inquiry-agent/backend:/app
+      - sia_backend_venv:/app/.venv
+    env_file:
+      - ../vendor/send-inquiry-agent/backend/.env
+    environment:
+      STATE_BACKEND: postgres
+      DATABASE_URL: postgresql+psycopg://inquiry:${SIA_POSTGRES_PASSWORD}@sia-postgres:5432/inquiry
+      CORS_ORIGINS: http://localhost:5173
+      # Relay (contract §6). Off unless RELAY_ENABLED=true.
+      RELAY_ENABLED: ${RELAY_ENABLED:-true}
+      RELAY_GATEWAY_URL: http://relay-gateway:8080
+      RELAY_PROJECT_ID: sia-eval
+      RELAY_BRIDGE_TOKEN: ${SIA_BRIDGE_TOKEN:?set SIA_BRIDGE_TOKEN in stack/.env}
+      RELAY_LINK_TOKEN_SECRET: ${RELAY_LINK_TOKEN_SECRET:?set RELAY_LINK_TOKEN_SECRET in stack/.env}
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      sia-postgres:
+        condition: service_healthy
+    command: >
+      sh -c "uv run alembic upgrade head &&
+      uv run uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    networks: [private]
+
+  sia-web:
+    image: node:20-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ../vendor/send-inquiry-agent/frontend:/app
+      - sia_web_node_modules:/app/node_modules
+    environment:
+      VITE_API_BASE: http://localhost:8000
+      VITE_MOCK: '0'
+      VITE_DEMO: '1'
+      VITE_RELAY: ${VITE_RELAY:-1}
+      VITE_RELAY_GATEWAY_URL: http://localhost:8080
+    ports:
+      - '127.0.0.1:5173:5173'
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    networks: [private]
+
+  relay-gateway:
+    build:
+      context: ..
+      dockerfile: stack/Dockerfile.gateway
+      additional_contexts:
+        relay: ../vendor/relay
+    environment:
+      RELAY_GATEWAY_HOST: '0.0.0.0'
+      RELAY_GATEWAY_PORT: '8080'
+      # DEVELOPMENT ONLY: SIA starts sessions for the plugin agent through /dev/sessions.
+      RELAY_DEV_SESSIONS: '1'
+      RELAY_AGENT_PLUGINS: sia
+      RELAY_SIA_BRIDGE_URL: http://sia-backend:8000
+      SIA_BRIDGE_TOKEN: ${SIA_BRIDGE_TOKEN}
+      SIA_BRIDGE_AGENTS: sia-intake
+      SIA_BRIDGE_STREAM: ${SIA_BRIDGE_STREAM:-0}
+      # E1 is text only.
+      RELAY_DISABLE_WEBRTC: '1'
+      # Keep a redacted, short-lived event log.
+      RELAY_EVENT_STORE_REDACT: text,data
+      # The gateway builds an OpenAI client at startup; the bridge never calls a model.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-unused-by-the-bridge}
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      - sia-backend
+    networks: [private]
+
+networks:
+  private: {}
+
+volumes:
+  sia_postgres:
+  sia_backend_venv:
+  sia_web_node_modules:

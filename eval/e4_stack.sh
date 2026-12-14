@@ -5,8 +5,11 @@
 #   SIA_DIR=vendor/send-inquiry-agent RELAY_GATEWAY_BIN=.venv/bin/relay-gateway E4_PYTHON=.venv/bin/python \
 #     eval/e4_stack.sh [scripted|live] [e4_track.py args...]
 #
-# live: the Relay project's model key comes from OPENAI_API_KEY (and OPENAI_BASE_URL / OPENAI_MODEL
-# if set); SIA itself stays on its scripted agent (the track assistant doesn't use SIA's model).
+# live: any OpenAI-compatible endpoint. E4_MODEL_BASE_URL / E4_MODEL_KEY / E4_MODEL_NAME when set
+# (e.g. Azure OpenAI's v1 endpoint https://<resource>.openai.azure.com/openai/v1 with its key and
+# deployment name), otherwise OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL. The key is stored
+# as the Relay project's model key. SIA itself stays on its scripted agent (the track assistant
+# doesn't use SIA's model).
 # Per-run secrets (gateway secrets key, SIA link secret) are random and never printed.
 # DEVELOPMENT ONLY - NOT SECURE FOR PRODUCTION: email confirmation off, private tools URLs allowed,
 # a throwaway account.
@@ -36,6 +39,7 @@ wait_for() {
 }
 
 strict=()
+model_name=""
 case "$mode" in
   scripted)
     "$py" "$here/fake_openai.py" --port 8765 >"$work/model.log" 2>&1 &
@@ -46,8 +50,9 @@ case "$mode" in
     strict=(--strict)
     ;;
   live)
-    model_base="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
-    export E4_MODEL_KEY="${OPENAI_API_KEY:?live needs OPENAI_API_KEY}"
+    model_base="${E4_MODEL_BASE_URL:-${OPENAI_BASE_URL:-https://api.openai.com/v1}}"
+    export E4_MODEL_KEY="${E4_MODEL_KEY:-${OPENAI_API_KEY:?live needs E4_MODEL_KEY or OPENAI_API_KEY}}"
+    model_name="${E4_MODEL_NAME:-${OPENAI_MODEL:-}}"
     ;;
   *) echo "mode must be scripted or live" >&2; exit 2 ;;
 esac
@@ -57,7 +62,7 @@ env -u OPENAI_API_KEY \
   RELAY_GATEWAY_HOST=127.0.0.1 RELAY_GATEWAY_PORT=8080 RELAY_SECRETS_KEY="$(rand)" \
   RELAY_EMAIL_VERIFICATION=off RELAY_ALLOW_PRIVATE_TOOLS_URLS=1 RELAY_DISABLE_WEBRTC=1 \
   RELAY_AGENTS_DIR=/nonexistent RELAY_EVENT_STORE_REDACT=text,data OPENAI_BASE_URL="$model_base" \
-  ${OPENAI_MODEL:+RELAY_OPENAI_MODEL="$OPENAI_MODEL"} \
+  ${model_name:+RELAY_OPENAI_MODEL="$model_name"} \
   "$gateway_bin" >"$work/gateway.log" 2>&1 &
 pids+=($!)
 wait_for http://127.0.0.1:8080/health

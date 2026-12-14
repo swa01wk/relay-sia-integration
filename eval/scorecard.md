@@ -26,6 +26,7 @@ Pass mark (decided 14 Dec 2026): parity with everything SIA does today, then a m
 | 15 Dec 2026 | Relay caps an end user's id at 200 characters; SIA's general signed tokens were 179–230 | SIA uses a compact Relay link (~80 chars). Note for Relay: say the cap in the SDK docs, or allow an opaque reference |
 | 15 Dec 2026 | The `relay-gateway` package depends on the mortgage example's packages even when the example is off | Integrators must install example code to run the gateway (CI job and stack Dockerfile do). Relay change: make the example an optional extra |
 | 15 Dec 2026 | E1b parity: the whole flow v2 catalogue (27 stories) passed with every chat through Relay, plus 4 stories proving each chat's agent from the audit | F9 met for the scripted layer; the live layer (`E2E_LIVE=1`) is next |
+| 15 Dec 2026 | E3/E5 built without audio; Arabic recognition available (Deepgram Nova-3), Arabic speech output not (Relay's only TTS has no Arabic) | Relay changes #7, #8 open; Arabic TTS and per-language key terms added to the change list. Live voice waits for decision 4 |
 | 15 Dec 2026 | E4: Relay-native track assistant on the customer path, 4/4 questions right with the live model (Azure OpenAI through `OPENAI_BASE_URL`); first words 2.2 s | I3 verdict on the scorecard. Relay changes: per-project model endpoint; signed calls for gateway-wide manifests too |
 | 15 Dec 2026 | Live parity: the 22 `@live` flow v2 stories passed with the real model, every chat through Relay (SIA CI, 11 min) | F9 met for both layers |
 | 15 Dec 2026 | E0 in CI: live model, 5 runs × 4 S1 messages. Whole turn p50 3.6 s direct vs 3.5 s through Relay; first words p50 2.8 s vs 3.5 s (rule 3's hold) | H8 met at p50; first words p95 +1.2 s. The hold, not Relay, sets time to first words; matters most for voice (E3) |
@@ -72,3 +73,25 @@ I3 vs I1, from this build:
 - **Safety:** I3 is safe here because the slice is read-only and the inquiry is bound by signature, not by prompt. But no SIA guard checks Relay's replies, so I3 suits read-only, low-stakes slices; intake (consent, verification, Submit, "confirm only what was shown") stays I1.
 - **Models:** I3 runs on Relay's model settings: Azure worked only through the gateway-wide `OPENAI_BASE_URL`. I1 keeps SIA's own Azure model per app.
 - **Effort:** I3 is smaller for SIA (~250 lines) than I1 (~700 lines in SIA plus the bridge), because there's no event mapping and no web transport.
+
+## E3 and E5 — voice through Relay (pattern I1), 15 Dec 2026: built, not yet heard
+
+Everything that doesn't need real audio is built and tested; live voice runs and the UAT wait for decision 4 (Cenomi's approval to send test audio to a speech provider) and a speech key.
+
+| Piece | Where | Status |
+| --- | --- | --- |
+| Microphone + EN / عربي choice in the chat (public intake, call centre) | SIA web app (`VITE_RELAY_VOICE`) | Built; Vitest |
+| Spoken turns shown as the user's message, reply streamed like a typed one, barge-in closes the old turn | SIA `relayTransport.ts`, `useRelayVoice.ts` | Built; Vitest (6) |
+| Codes never by voice: a spoken 4–6 digit group while a code is pending gets a fixed reply; nothing reaches the agent or history | SIA `POST /api/relay/chat` | Built; pytest (incl. phone numbers not mistaken for codes) |
+| Spoken vs typed turn known to the agent | Relay #7 (`input_mode`, product-neutral) | PR open |
+| Words heard while SIA answers aren't dropped (bridge waits out 409) | Bridge | Built; tests |
+| Speech language per session (English / Arabic on one gateway) | Relay #8 (`speech_language`, product-neutral; change 8.2) | PR open |
+| Speech key terms from master data (mall names, categories; EN 48, AR 74) | `scripts/keyterms.py`, `SIA_BRIDGE_KEYTERMS_FILE` | Built |
+| Call-centre dictation (E5) | Same microphone in the call-centre chat | Built |
+| First audio time, recognition accuracy (H1–H5, H8–H10), UAT | — | **Pending decision 4 + speech key** |
+
+Findings so far (from code and provider documentation, not from audio):
+- **Arabic can be heard but not spoken.** Deepgram's Nova-3 recognises Arabic (`ar`, `ar-SA` and other dialect codes, since Jan 2026), but Relay's only text-to-speech provider, Deepgram, has no Arabic voice. Arabic replies are shown, not spoken well. Relay change: a second text-to-speech provider with Arabic, chosen per session.
+- **Key terms are per agent, not per language.** English and Arabic lists together exceed Relay's 100; the stack picks one (`SIA_KEYTERMS_LANGUAGE`). Relay change: key terms per session or per language.
+- **The reply hold sets time to first audio.** Typed, first words came ~0.75 s later than direct (E0, live). Voice adds speech-to-text and text-to-speech on top; speaking per sentence once SIA's guard accepts the reply is the option to measure when audio is allowed.
+- Relay core changes for voice: **2, both product-neutral** (#7 `input_mode`, #8 `speech_language`).

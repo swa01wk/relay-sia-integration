@@ -11,6 +11,7 @@ Contract with SIA: ``docs/contract.md``. Rules this module keeps:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator, Callable
@@ -61,6 +62,26 @@ class SiaBridgeAgent(AgentAdapter):
     async def aclose(self) -> None:
         await self._client.aclose()
 
+    async def _open_when_free(
+        self, body: dict[str, Any], headers: dict[str, str], *, session_id: str, turn_id: str
+    ) -> Any:
+        """Open SIA's stream; while SIA is still answering the previous turn (409), wait and retry.
+
+        Spoken words that arrive mid-turn become Relay's next turn at once, so a busy answer must
+        not drop them. Gives up after ``busy_wait_seconds`` and lets the caller show TEXT_BUSY.
+        """
+        deadline = time.monotonic() + self.config.busy_wait_seconds
+        delay = 0.25
+        while True:
+            request = self._client.build_request("POST", self.config.chat_url, json=body, headers=headers)
+            response = await self._client.send(request, stream=True)
+            if response.status_code != 409 or time.monotonic() + delay > deadline:
+                return _Opened(response)
+            await response.aclose()
+            logger.info("sia bridge: session_id=%s turn_id=%s waiting for the previous turn", session_id, turn_id)
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 1.0)
+
     async def on_turn(self, session_id: str, *, context: dict[str, Any]) -> list[Any]:
         # The runtime prefers stream_turn; on_turn is required by the port only.
         del session_id, context
@@ -76,7 +97,9 @@ class SiaBridgeAgent(AgentAdapter):
         request_action = context.get("request_action")
         record_metric = context.get("record_stage_metric")
         turn_id = str(context.get("turn_id") or "")
-        body = {"type": "message", "text": str(context.get("user_text", "")), "source": "typed"}
+        # Relay says whether the words were typed or spoken (context["input_mode"], Relay >= #7).
+        source = "voice" if context.get("input_mode") == "voice" else "typed"
+        body = {"type": "message", "text": str(context.get("user_text", "")), "source": source}
         headers = {
             "X-Relay-Bridge": self.config.token,
             "X-Relay-Link": link,
@@ -94,7 +117,8 @@ class SiaBridgeAgent(AgentAdapter):
         first_byte_ms: float | None = None
 
         try:
-            async with self._client.stream("POST", self.config.chat_url, json=body, headers=headers) as response:
+            response_cm = await self._open_when_free(body, headers, session_id=session_id, turn_id=turn_id)
+            async with response_cm as response:
                 if response.status_code != 200:
                     code = await _error_code(response)
                     logger.warning("sia bridge: session_id=%s turn_id=%s sia_status=%s code=%s", session_id, turn_id, response.status_code, code)
@@ -161,6 +185,19 @@ class SiaBridgeAgent(AgentAdapter):
             await record_metric("sia.turn_ms", total_ms, {"agent": self.agent_id})
             if first_byte_ms is not None:
                 await record_metric("sia.first_byte_ms", first_byte_ms, {"agent": self.agent_id})
+
+
+class _Opened:
+    """An already-sent streamed response, usable as ``async with`` (closes it on exit)."""
+
+    def __init__(self, response: httpx.Response) -> None:
+        self._response = response
+
+    async def __aenter__(self) -> httpx.Response:
+        return self._response
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self._response.aclose()
 
 
 def _text_for_status(status: int) -> str:

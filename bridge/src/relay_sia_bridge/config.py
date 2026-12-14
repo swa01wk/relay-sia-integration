@@ -7,6 +7,8 @@
 | ``SIA_BRIDGE_AGENTS`` | all of ``AGENT_IDS`` | Comma-separated Relay agent ids to serve |
 | ``SIA_BRIDGE_TIMEOUT_SECONDS`` | ``60`` | Whole-turn timeout for one SIA request |
 | ``SIA_BRIDGE_STREAM`` | ``0`` | ``1`` yields SIA's tokens as they arrive (latency experiments only: a reply SIA's guard later withdraws would already be shown or spoken) |
+| ``SIA_BRIDGE_BUSY_WAIT_SECONDS`` | ``8`` | How long a turn waits while SIA is still answering the previous one (409), retrying, before the "still working" reply. Spoken words that arrive mid-turn become the next turn, so they must not be dropped (E3) |
+| ``SIA_BRIDGE_KEYTERMS_FILE`` | — | One phrase per line (``scripts/keyterms.py``): the agents' speech key terms (mall names, categories, Cenomi's words). Up to 100 |
 | ``SIA_BRIDGE_SURFACES`` | ``0`` | ``1`` also sends SIA's inquiry summary as Relay ``PRESENT_UI`` ``kv`` surfaces once per turn (evaluation E2; ``surfaces.py``). The client must handle ``PRESENT_UI`` |
 """
 
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlparse
 
 # Relay agent ids the bridge can serve, one per SIA chat. All of them reach SIA through the same
@@ -34,6 +37,8 @@ class BridgeConfig:
     timeout_seconds: float = 60.0
     stream_tokens: bool = False
     surfaces: bool = False
+    busy_wait_seconds: float = 8.0
+    keyterms: tuple[str, ...] = ()
 
     @property
     def chat_url(self) -> str:
@@ -63,6 +68,20 @@ class BridgeConfig:
             raise BridgeConfigError("SIA_BRIDGE_TIMEOUT_SECONDS must be positive")
         stream = env.get("SIA_BRIDGE_STREAM", "0").strip().lower() in ("1", "true", "yes")
         surfaces = env.get("SIA_BRIDGE_SURFACES", "0").strip().lower() in ("1", "true", "yes")
+        try:
+            busy_wait = float(env.get("SIA_BRIDGE_BUSY_WAIT_SECONDS", "8"))
+        except ValueError as exc:
+            raise BridgeConfigError("SIA_BRIDGE_BUSY_WAIT_SECONDS must be a number") from exc
+        if busy_wait < 0:
+            raise BridgeConfigError("SIA_BRIDGE_BUSY_WAIT_SECONDS must not be negative")
+        keyterms: tuple[str, ...] = ()
+        keyterms_file = env.get("SIA_BRIDGE_KEYTERMS_FILE", "").strip()
+        if keyterms_file:
+            try:
+                lines = Path(keyterms_file).read_text(encoding="utf-8").splitlines()
+            except OSError as exc:
+                raise BridgeConfigError(f"SIA_BRIDGE_KEYTERMS_FILE can't be read: {exc.strerror}") from exc
+            keyterms = tuple(t for t in (" ".join(line.split()) for line in lines) if t)[:100]
         return cls(
             base_url=base_url,
             token=token,
@@ -70,4 +89,6 @@ class BridgeConfig:
             timeout_seconds=timeout,
             stream_tokens=stream,
             surfaces=surfaces,
+            busy_wait_seconds=busy_wait,
+            keyterms=keyterms,
         )

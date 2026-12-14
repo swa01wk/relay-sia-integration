@@ -1,6 +1,6 @@
 # Contract: Send Inquiry Agent (SIA) ↔ Relay bridge
 
-Version 1 · 14 Dec 2026 · Phase E1 (public intake, text). Changes to this contract update this file, the bridge and the SIA side in the same round of pull requests.
+Version 2 · 15 Dec 2026 · Phases E1–E1b (all four chats, text). v2 adds the call-centre, case and reviewer-assistant chats. Changes to this contract update this file, the bridge and the SIA side in the same round of pull requests.
 
 ## 1. Parties
 
@@ -20,6 +20,10 @@ Version 1 · 14 Dec 2026 · Phase E1 (public intake, text). Changes to this cont
 3. SIA calls the gateway on the private network: `POST {RELAY_GATEWAY_URL}/dev/sessions` with `{"project_id": RELAY_PROJECT_ID, "agent_id": "sia-intake", "user": {"id": <link token>}}`.
 4. SIA answers the browser `200 {"relay_session_id", "relay_token", "agent_id", "expires_at"}`, built from the gateway's `{session_id, dev_token, token_expires_at}`. The browser connects to the gateway with these (`createRelaySession({gatewayUrl, agentId, sessionId, devToken})`).
 
+The agent id follows the chat: `sia-intake` (public intake, and an applicant who opened a call-centre link), `sia-assisted` (call-centre and Guest Service staff), `sia-case` (the case page). A chat whose agent isn't in `RELAY_AGENT_IDS` gets `404 relay_not_available`.
+
+**Reviewer assistant.** `POST /api/review/cases/{case_id}/assistant/relay` with `X-Reviewer-Id`, under the same sign-in and queue checks as the assistant (`401 unknown_reviewer`, `404 case_not_found`). The link token's subject is the case, with `data {k: "reviewer", rv: <reviewer id>}` (and, in scripted test runs only, `ts`: the test scenario). Agent id `sia-reviewer`.
+
 The raw SIA session id never goes to Relay. The link token alone is useless: the bridge endpoint also requires the bridge token.
 
 ## 3. The bridge endpoint
@@ -31,12 +35,12 @@ The raw SIA session id never goes to Relay. The link token alone is useless: the
 | Header | Meaning | SIA checks |
 | --- | --- | --- |
 | `X-Relay-Bridge` | Service credential shared by the bridge and SIA (`SIA_BRIDGE_TOKEN` / `RELAY_BRIDGE_TOKEN`, from a secret store) | Constant-time compare; else `401 bridge_unauthorized` |
-| `X-Relay-Link` | Link token from §2 | Signature, purpose `relay`, expiry; resolves the SIA session; else `404 session_not_found` |
+| `X-Relay-Link` | Link token from §2 | Signature, purpose `relay`, expiry; resolves the SIA session, or for a reviewer link the case and reviewer (sign-in and queue checked again on every turn); else `404 session_not_found` / `404 case_not_found` |
 | `X-Relay-Session`, `X-Relay-Turn` | Relay ids, for correlation only | Written to `turn_log` and the audit trail; never trusted for access |
 
 **Body:** today's `ChatRequest` message shape plus `source`: `{"type": "message", "text": "...", "source": "typed" | "voice"}`. Actions are **not** accepted here in E1 (`400 actions_not_supported`): card actions keep going straight from the app to `POST /api/sessions/{id}/chat`.
 
-**Response:** exactly today's chat SSE stream (`token`, `ui_card`, `draft`, `message_remove`, `done`, `error`), from the same handler as `POST /api/sessions/{id}/chat`. Errors before the stream: today's `{"error": {"code", "message"}}` with `401`, `404`, `409 turn_in_progress`, `429 rate_limited`.
+**Response:** exactly today's chat SSE stream (`token`, `ui_card`, `draft`, `message_remove`, `done`, `error`), from the same handler as `POST /api/sessions/{id}/chat`; for a reviewer link, the reviewer assistant's stream from the same handler as `POST /api/review/cases/{id}/assistant`. Errors before the stream: today's `{"error": {"code", "message"}}` with `401`, `404`, `409 turn_in_progress`, `429 rate_limited`.
 
 **Rate limit:** calls with a valid bridge token are limited per SIA session (today's `RATE_LIMIT_SESSION`), not per IP, because every bridge call comes from the gateway's address. Calls without one get the IP limit as today.
 
@@ -62,8 +66,8 @@ OTP entry, Track codes, verification links, the consent tick, Submit, document u
 
 | Where | Setting | Notes |
 | --- | --- | --- |
-| Gateway | `RELAY_AGENT_PLUGINS=sia`, `RELAY_SIA_BRIDGE_URL`, `SIA_BRIDGE_TOKEN`, `SIA_BRIDGE_AGENTS`, `SIA_BRIDGE_TIMEOUT_SECONDS`, `SIA_BRIDGE_STREAM`, `RELAY_DEV_SESSIONS=1` | See `bridge/src/relay_sia_bridge/config.py` |
-| SIA backend | `RELAY_ENABLED`, `RELAY_GATEWAY_URL`, `RELAY_PROJECT_ID`, `RELAY_BRIDGE_TOKEN`, `RELAY_LINK_TOKEN_SECRET` | Off by default |
+| Gateway | `RELAY_AGENT_PLUGINS=sia`, `RELAY_SIA_BRIDGE_URL`, `SIA_BRIDGE_TOKEN`, `SIA_BRIDGE_AGENTS` (default: all four), `SIA_BRIDGE_TIMEOUT_SECONDS`, `SIA_BRIDGE_STREAM`, `RELAY_DEV_SESSIONS=1` | See `bridge/src/relay_sia_bridge/config.py` |
+| SIA backend | `RELAY_ENABLED`, `RELAY_GATEWAY_URL`, `RELAY_PROJECT_ID`, `RELAY_AGENT_IDS` (default: all four), `RELAY_BRIDGE_TOKEN`, `RELAY_LINK_TOKEN_SECRET` | Off by default |
 | SIA web app | `VITE_RELAY=1`, `VITE_RELAY_GATEWAY_URL` | Off by default |
 
 **DEVELOPMENT ONLY — NOT SECURE FOR PRODUCTION:** `RELAY_DEV_SESSIONS=1` lets anyone who can reach the gateway's `/dev/sessions` start a session. Keep the gateway's `/dev/*` on the private network (or blocked at the proxy) and never expose it publicly. Production needs Relay change 8.1 (plugin agents reachable with project keys).

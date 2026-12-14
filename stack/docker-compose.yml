@@ -85,7 +85,7 @@ services:
       RELAY_AGENT_PLUGINS: sia
       RELAY_SIA_BRIDGE_URL: http://sia-backend:8000
       SIA_BRIDGE_TOKEN: ${SIA_BRIDGE_TOKEN}
-      SIA_BRIDGE_AGENTS: sia-intake
+      SIA_BRIDGE_AGENTS: sia-intake,sia-assisted,sia-case,sia-reviewer
       SIA_BRIDGE_STREAM: ${SIA_BRIDGE_STREAM:-0}
       # E1 is text only.
       RELAY_DISABLE_WEBRTC: '1'

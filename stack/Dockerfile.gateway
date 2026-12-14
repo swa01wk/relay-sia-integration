@@ -13,6 +13,10 @@ COPY --from=relay packages/python-sdk /app/packages/python-sdk
 COPY --from=relay runtime /app/runtime
 COPY --from=relay adapters /app/adapters
 COPY --from=relay services/gateway /app/services/gateway
+# relay-gateway declares the mortgage example's packages as dependencies (the example stays off
+# unless RELAY_EXAMPLE_MORTGAGE=1), so they are installed too.
+COPY --from=relay examples/mortgage-servicing/agent /app/examples/mortgage-servicing/agent
+COPY --from=relay examples/mortgage-servicing/tools /app/examples/mortgage-servicing/tools
 
 RUN pip install --no-cache-dir \
     -e /app/packages/protocol \
@@ -30,6 +34,8 @@ RUN pip install --no-cache-dir \
     -e /app/adapters/persistence/redis \
     -e /app/adapters/observability/prometheus \
     -e /app/adapters/observability/otel \
+    -e /app/examples/mortgage-servicing/tools \
+    -e /app/examples/mortgage-servicing/agent \
     -e /app/services/gateway
 
 # The bridge plugin. It runs only when RELAY_AGENT_PLUGINS names it ("sia").

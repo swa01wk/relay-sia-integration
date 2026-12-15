@@ -21,5 +21,7 @@ def register(context: AgentPluginContext, *, config: BridgeConfig | None = None)
     plugins: list[AgentPlugin] = []
     for agent_id in config.agent_ids:
         agent = SiaBridgeAgent(config, agent_id=agent_id, end_user_for_session=context.end_user_for_session)
-        plugins.append(AgentPlugin(agent_id=agent_id, agent=agent, aclose=agent.aclose))
+        plugins.append(
+            AgentPlugin(agent_id=agent_id, agent=agent, speech_keyterms=config.keyterms, aclose=agent.aclose)
+        )
     return plugins

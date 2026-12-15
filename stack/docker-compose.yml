@@ -66,6 +66,9 @@ services:
       VITE_DEMO: '1'
       VITE_RELAY: ${VITE_RELAY:-1}
       VITE_RELAY_GATEWAY_URL: http://localhost:8080
+      # E3/E5 microphone in the chat; E4 assistant on the tracking page.
+      VITE_RELAY_VOICE: ${VITE_RELAY_VOICE:-0}
+      VITE_RELAY_TRACK: ${VITE_RELAY_TRACK:-0}
     ports:
       - '127.0.0.1:5173:5173'
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
@@ -89,12 +92,25 @@ services:
       SIA_BRIDGE_STREAM: ${SIA_BRIDGE_STREAM:-0}
       # E2: the inquiry summary as Relay kv surfaces, for Relay clients other than SIA's web app.
       SIA_BRIDGE_SURFACES: ${SIA_BRIDGE_SURFACES:-0}
-      # E1 is text only.
-      RELAY_DISABLE_WEBRTC: '1'
+      # Voice (E3/E5): RELAY_DISABLE_WEBRTC=0 and a speech key. Text only by default. Audio goes
+      # to the speech provider: only with Cenomi's approval (evaluation decision 4).
+      RELAY_DISABLE_WEBRTC: ${RELAY_DISABLE_WEBRTC:-1}
+      RELAY_STT_PROVIDER: ${RELAY_STT_PROVIDER:-deepgram}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      DEEPGRAM_STT_MODEL: nova-3-general
+      # Sessions pick English or Arabic themselves (speech_language); this is the fallback.
+      DEEPGRAM_STT_LANGUAGE: en
+      # Speech key terms for the SIA agents (scripts/keyterms.py). Per agent, not per language.
+      SIA_BRIDGE_KEYTERMS_FILE: /app/keyterms/sia-${SIA_KEYTERMS_LANGUAGE:-en}.txt
+      # TURN for browsers behind NAT (Docker): see Relay docs/deploying.md.
+      RELAY_TURN_URLS: ${RELAY_TURN_URLS:-}
+      RELAY_TURN_SECRET: ${RELAY_TURN_SECRET:-}
       # Keep a redacted, short-lived event log.
       RELAY_EVENT_STORE_REDACT: text,data
       # The gateway builds an OpenAI client at startup; the bridge never calls a model.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-unused-by-the-bridge}
+    volumes:
+      - ./keyterms:/app/keyterms:ro
     ports:
       - '127.0.0.1:8080:8080'
     depends_on:

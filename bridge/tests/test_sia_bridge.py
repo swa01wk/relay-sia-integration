@@ -23,7 +23,7 @@ from relay_sia_bridge.agent import (
 )
 from relay_sia_bridge.config import BridgeConfigError
 
-CONFIG = BridgeConfig(base_url="http://sia:8000", token="bridge-secret")
+CONFIG = BridgeConfig(base_url="http://sia:8000", token="bridge-secret", busy_wait_seconds=0)
 
 
 def sse(*events: tuple[str, dict[str, Any]]) -> bytes:

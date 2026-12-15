@@ -11,6 +11,8 @@ Tooling and results for the two questions in the evaluation plan (claude.ai proj
 | `e4_stack.sh`, `e4_bootstrap.py`, `e4_track.py`, `fake_openai.py` | E4 (pattern I3): the tracking page's assistant on Relay's own model. The stack script starts a gateway on the customer path, sets up a project like `relay login` + `relay agents push` would, starts SIA with the track assistant, and asks four questions over the WebSocket. `scripted` uses `fake_openai.py` (an OpenAI-compatible stand-in, no key); `live` the real model (`OPENAI_API_KEY`) |
 | `results/` | Run outputs (git-ignored; summaries are copied into the scorecard) |
 
+Voice (E3/E5): `scripts/keyterms.py` generates `stack/keyterms/sia-{en,ar}.txt` from SIA's master data; the stack's `.env.example` lists the voice settings. Live voice needs Cenomi's approval to send audio to the speech provider.
+
 Phases: E0 baseline · E1 typed via Relay · E1b parity · E2 Relay screens · E3 English voice · E4 Relay-native slice · E5 Arabic and call centre · report.
 
 ## Turn latency (E0)

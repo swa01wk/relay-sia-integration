@@ -1,0 +1,48 @@
+Cenomi
+Tenant Central
+leasing inquiry
+CR number
+VAT certificate
+Company Profile
+Brand Profile
+Riyadh Mall A
+Riyadh Mall B
+Riyadh Mall C
+Riyadh Mall D
+Jeddah Mall A
+Jeddah Mall B
+Mall of Arabia
+Dammam Mall A
+Mall of Dhahran
+Buraidah Mall A
+Buraidah Mall B
+Makkah Mall A
+Makkah Mall B
+Makkah Mall C
+Madinah Mall A
+Madinah Mall B
+Khobar Mall A
+Khobar Mall B
+Khobar Mall C
+Jubail Mall A
+Riyadh
+Jeddah
+Dammam
+Buraidah
+Makkah
+Madinah
+Al Khobar
+Jubail
+Store
+Media
+Specialty
+Office
+Food & Beverage Café
+Food & Beverage Restaurant
+Fashion & Apparel
+Health & Beauty
+Electronics
+Entertainment
+Services
+Food & Beverage
+Retail

@@ -42,6 +42,8 @@ The raw SIA session id never goes to Relay. The link token alone is useless: the
 
 **Response:** exactly today's chat SSE stream (`token`, `ui_card`, `draft`, `message_remove`, `done`, `error`), from the same handler as `POST /api/sessions/{id}/chat`; for a reviewer link, the reviewer assistant's stream from the same handler as `POST /api/review/cases/{id}/assistant`. Errors before the stream: today's `{"error": {"code", "message"}}` with `401`, `404`, `409 turn_in_progress`, `429 rate_limited`.
 
+**Voice (E3/E5).** `source` is `"voice"` when Relay says the turn was spoken (its turn context's `input_mode`, Relay #7), else `"typed"`. While a mobile code is pending, SIA answers a spoken message holding a 4–6 digit group with a fixed reply asking for the code on the card, and the words never reach the agent or the history (golden rule 3, invariant I10). On `409 turn_in_progress` the bridge waits and retries for up to `SIA_BRIDGE_BUSY_WAIT_SECONDS` (default 8) before answering "still working": Relay turns words heard during a reply into the next turn at once, so they must not be dropped. The speech language is set when SIA starts the Relay session (`POST /api/sessions/{id}/relay {voice_language: "en" | "ar"}` → Relay `speech_language`, Relay #8); the bridge gives Relay the agents' speech key terms (`SIA_BRIDGE_KEYTERMS_FILE`, from `scripts/keyterms.py`).
+
 **Rate limit:** calls with a valid bridge token are limited per SIA session (today's `RATE_LIMIT_SESSION`), not per IP, because every bridge call comes from the gateway's address. Calls without one get the IP limit as today.
 
 ## 4. What the bridge does with the stream
@@ -67,8 +69,8 @@ OTP entry, Track codes, verification links, the consent tick, Submit, document u
 
 | Where | Setting | Notes |
 | --- | --- | --- |
-| Gateway | `RELAY_AGENT_PLUGINS=sia`, `RELAY_SIA_BRIDGE_URL`, `SIA_BRIDGE_TOKEN`, `SIA_BRIDGE_AGENTS` (default: all four), `SIA_BRIDGE_TIMEOUT_SECONDS`, `SIA_BRIDGE_STREAM`, `SIA_BRIDGE_SURFACES` (default off), `RELAY_DEV_SESSIONS=1` | See `bridge/src/relay_sia_bridge/config.py` |
-| SIA backend | `RELAY_ENABLED`, `RELAY_GATEWAY_URL`, `RELAY_PROJECT_ID`, `RELAY_AGENT_IDS` (default: all four), `RELAY_BRIDGE_TOKEN`, `RELAY_LINK_TOKEN_SECRET` | Off by default |
-| SIA web app | `VITE_RELAY=1`, `VITE_RELAY_GATEWAY_URL` | Off by default |
+| Gateway | `RELAY_AGENT_PLUGINS=sia`, `RELAY_SIA_BRIDGE_URL`, `SIA_BRIDGE_TOKEN`, `SIA_BRIDGE_AGENTS` (default: all four), `SIA_BRIDGE_TIMEOUT_SECONDS`, `SIA_BRIDGE_STREAM`, `SIA_BRIDGE_SURFACES` (default off), `SIA_BRIDGE_BUSY_WAIT_SECONDS`, `SIA_BRIDGE_KEYTERMS_FILE`, `RELAY_DEV_SESSIONS=1`; voice: `RELAY_DISABLE_WEBRTC=0`, `RELAY_STT_PROVIDER` + its key, TURN | See `bridge/src/relay_sia_bridge/config.py` |
+| SIA backend | `RELAY_ENABLED`, `RELAY_GATEWAY_URL`, `RELAY_PROJECT_ID`, `RELAY_AGENT_IDS` (default: all four), `RELAY_BRIDGE_TOKEN`, `RELAY_LINK_TOKEN_SECRET`, `RELAY_SPEECH_LANGUAGE_EN` / `_AR`; E4: `RELAY_API_KEY`, `RELAY_TOOLS_SIGNING_SECRET` | Off by default |
+| SIA web app | `VITE_RELAY=1`, `VITE_RELAY_GATEWAY_URL`, `VITE_RELAY_VOICE` (E3/E5), `VITE_RELAY_TRACK` (E4) | Off by default |
 
 **DEVELOPMENT ONLY — NOT SECURE FOR PRODUCTION:** `RELAY_DEV_SESSIONS=1` lets anyone who can reach the gateway's `/dev/sessions` start a session. Keep the gateway's `/dev/*` on the private network (or blocked at the proxy) and never expose it publicly. Production needs Relay change 8.1 (plugin agents reachable with project keys).
